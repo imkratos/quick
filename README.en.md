@@ -41,6 +41,10 @@ shasum -a 256 -c quick-0.0.2-macos-arm64.dmg.sha256
 3. Allow quick in **System Settings → Privacy & Security → Accessibility** to enable full global key interception, direct shortcuts without waiting for the overlay, and window focus restoration. Permission status updates automatically.
 4. Adjust the appearance, activation key, silent app list, and custom profiles to suit your workflow.
 
+Navigation, Return and Escape are active only while the overlay is visible. Extra modifiers pass through. Option supports direct selection. With Command, Control or Shift, wait for the overlay before the first selection. When the delay is 2.5 or silent shortcuts are enabled in a silent app, assigned characters work directly and may conflict with other shortcuts.
+
+Profile imports are limited to 1 MiB and 512 installed apps with unique paths and nonempty shortcut assignments that do not overlap. Empty shortcuts are allowed. Import asks for confirmation and backs up unsaved lists. Usage counts successful activations and hides.
+
 Without Accessibility permission, you can still hold the activation key to show the overlay and then use registered system hotkeys to select an app. A display delay of `2.5` disables automatic overlay display; an auto-hide timeout of `0` disables automatic hiding.
 
 ## Building locally
@@ -75,7 +79,7 @@ Commit and push the code and workflow before creating the tag. Creating a tag lo
 
 The workflow uses GitHub's [`xcode-27` Apple Silicon runner](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) with Xcode 27.2 to:
 
-1. Validate the tag format and run the existing mechanics regression checks.
+1. Validate the tag format and run the mechanics, interaction, profile and localization checks.
 2. Build the Release app, write the tag version into its bundle, and apply a fresh ad-hoc signature.
 3. Create and verify the DMG, then generate its SHA-256 checksum file.
 4. Sign the DMG using the Sparkle Ed25519 key and generate `appcast.xml`.

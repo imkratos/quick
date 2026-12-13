@@ -43,6 +43,10 @@ shasum -a 256 -c quick-0.0.2-macos-arm64.dmg.sha256
 
 未授权辅助功能时，仍可长按激活键显示浮层，再使用系统快捷键选择应用。显示延迟设为 `2.5` 表示不自动显示浮层；自动隐藏设为 `0` 表示不自动隐藏。
 
+只有浮层可见时，方向键、Tab、回车和 Esc 才用于导航、确认和取消。额外按下其他修饰键的组合会放行。Option 支持直接选择，Command、Control 和 Shift 默认等待浮层出现，随后可连续选择。延迟设为 2.5 或允许在静默应用中直达时，绑定的字符会直接触发切换，请避开常用系统快捷键。
+
+导入的配置文件上限为 1 MiB，最多包含 512 个本机可用的应用。路径和非空快捷键必须唯一。导入时会提示确认并备份未保存的列表。统计包括成功前置和成功隐藏的操作。
+
 ## 本地构建
 
 推荐使用 Xcode 27.2，包含 macOS SDK 和 Swift 工具链。Swift Package 清单要求 Swift tools 6.2 或更新版本，通过 Swift Package Manager 获取固定版本的 Sparkle 更新框架。
@@ -75,7 +79,7 @@ git push origin v0.0.2
 
 工作流使用 GitHub 的 [`xcode-27` Apple Silicon runner](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)，选择 Xcode 27.2，依次完成：
 
-1. 校验标签格式，运行现有机制回归检查。
+1. 校验标签格式，运行机制、交互、配置和语言回归检查。
 2. 构建 Release 应用，将标签版本写入应用包并重新临时签名。
 3. 创建、验证 DMG，生成 SHA-256 校验文件。
 4. 使用 Sparkle Ed25519 私钥签名 DMG，生成 `appcast.xml` 更新清单。

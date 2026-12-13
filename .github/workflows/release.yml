@@ -40,6 +40,8 @@ jobs:
           swift --version
           swiftc Sources/Mechanics.swift checks/mechanics-check.swift -o "$RUNNER_TEMP/mechanics-check"
           "$RUNNER_TEMP/mechanics-check"
+          python3 checks/run-interaction-check.py
+          python3 checks/run-localization-check.py
 
       - name: Require update signing key
         env:

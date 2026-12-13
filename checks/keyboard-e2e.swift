@@ -1,8 +1,12 @@
+import AppKit
+import ApplicationServices
+
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 app.finishLaunching()
-let store = Store()
-let originalSettings = UserDefaults.standard.data(forKey:store.defaultsKey)
+let suite = "quick.keyboard." + UUID().uuidString
+let defaults = UserDefaults(suiteName:suite)!
+let store = Store(defaults:defaults)
 var targets: [NSRunningApplication] = []
 let root = URL(fileURLWithPath:CommandLine.arguments[1])
 let mode = CommandLine.arguments[2]
@@ -10,7 +14,8 @@ let fallback = mode == "fallback"
 let focusCheck = mode == "focus"
 let packaged = mode == "packaged"
 var packagedApp: NSRunningApplication?
-var originalPackagedSettings: Data?
+var originalPackagedSettings: [String:Data] = [:]
+let packagedKeys = ["",".backup",".usage",".unreadable"].map { store.defaultsKey + $0 }
 let packagedDefaults = UserDefaults(suiteName:"local.craft.glassswitch")!
 func wait(_ seconds: TimeInterval = 0.2) {
     let deadline = Date().addingTimeInterval(seconds)
@@ -38,13 +43,13 @@ for name in ["A", "B"] {
     wait()
 }
 if targets.count != 2 { fatalError("无法启动两个键盘测试应用") }
-store.saved.mode = "自定义"
+store.saved.mode = .custom
 store.saved.apps = [Entry(path:root.appendingPathComponent("A.app").path,key:"1"),Entry(path:root.appendingPathComponent("B.app").path,key:"2")]
 store.saved.delay = 0.04; store.saved.hideAfter = 0
-store.saved.modifier = "⌥ Option"; store.saved.hideFront = false
-store.saved.silent = []; store.saved.doublePress = false; store.saved.hoverSwitch = false
+store.saved.modifier = .option; store.saved.hideFront = false
+store.saved.silent = []; store.saved.doublePress = false
 if packaged {
-    originalPackagedSettings = packagedDefaults.data(forKey:store.defaultsKey)
+    for key in packagedKeys { originalPackagedSettings[key] = packagedDefaults.data(forKey:key) }
     packagedDefaults.set(try! JSONEncoder().encode(store.saved),forKey:store.defaultsKey)
     packagedDefaults.synchronize()
     let config = NSWorkspace.OpenConfiguration()
@@ -198,8 +203,7 @@ if packaged {
         let deadline = Date().addingTimeInterval(3)
         while !packagedApp.isTerminated && Date() < deadline { wait(0.05) }
     }
-    if let originalPackagedSettings { packagedDefaults.set(originalPackagedSettings,forKey:store.defaultsKey) }
-    else { packagedDefaults.removeObject(forKey:store.defaultsKey) }
+    for key in packagedKeys { packagedDefaults.set(originalPackagedSettings[key],forKey:key) }
     packagedDefaults.synchronize()
 }
 // Close only the Finder window opened for this temporary test directory.
@@ -217,7 +221,6 @@ for window in finderWindows as? [AXUIElement] ?? [] {
     }
 }
 for target in targets { target.terminate() }
-if let originalSettings { UserDefaults.standard.set(originalSettings,forKey:store.defaultsKey) }
-else { UserDefaults.standard.removeObject(forKey:store.defaultsKey) }
+defaults.removePersistentDomain(forName:suite)
 print("\(packaged ? "正式 App" : focusCheck ? "主窗口前置" : fallback ? "系统快捷键" : "全局拦截")跨应用检查：\(failures == 0 ? "通过" : "失败 \(failures) 项")")
 exit(failures == 0 ? 0 : 1)

@@ -14,6 +14,13 @@ enum AppLanguage: String, Codable, CaseIterable {
     }
 
     static let englishText: [String:String] = [
+        "配置读取失败，已保留原始数据并载入备份或默认设置。": "Could not read settings. The original data was preserved and a backup or defaults were loaded.",
+        "导入配置 %@（%@ 个 App）？": "Import profile %@ (%@ apps)?",
+        "导入将替换当前列表，未保存的列表会自动备份。": "Importing replaces the current list. Unsaved lists are backed up automatically.",
+        "取消": "Cancel",
+        "导入": "Import",
+        "导入前备份": "Backup before import",
+        "为避免快捷键冲突，浮层出现后才能选取应用。关闭浮层或允许静默直达时，请注意与系统快捷键的冲突。": "Wait for the overlay before selecting an app. When the overlay is disabled or silent shortcuts are allowed, shortcuts may conflict with system commands.",
         "配置": "Configuration",
         "通用": "General",
         "外观": "Appearance",

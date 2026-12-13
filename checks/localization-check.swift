@@ -1,42 +1,62 @@
-let app = NSApplication.shared
-let settingsKey = "GlassSwitch.settings.v1"
-let originalSettings = UserDefaults.standard.data(forKey:settingsKey)
-defer {
-    if let originalSettings { UserDefaults.standard.set(originalSettings,forKey:settingsKey) }
-    else { UserDefaults.standard.removeObject(forKey:settingsKey) }
-}
+import SwiftUI
+import AppKit
+import Sparkle
 
+let suite = "quick.check." + UUID().uuidString
+let defaults = UserDefaults(suiteName:suite)!
+defer { defaults.removePersistentDomain(forName:suite) }
+let app = NSApplication.shared
+let legacyKey = "GlassSwitch.settings.v1"
 // Existing settings without a language must retain their apps, shortcuts and profiles.
 var existing = Saved()
-existing.mode = "自定义"
+existing.mode = .custom
 existing.apps = [Entry(path:"/System/Library/CoreServices/Finder.app",key:"F")]
 existing.profiles = [Profile(name:"我的配置",apps:existing.apps)]
-existing.characters = "仅字母"
-existing.keyboard = "左手区域"
-existing.position = "顶部"
+existing.characters = .letters
+existing.keyboard = .left
+existing.position = .top
 var legacy = try JSONSerialization.jsonObject(with:JSONEncoder().encode(existing)) as! [String:Any]
 legacy.removeValue(forKey:"language")
-UserDefaults.standard.set(try JSONSerialization.data(withJSONObject:legacy),forKey:settingsKey)
-let store = Store()
+legacy.removeValue(forKey:"version")
+legacy["count"] = 2
+legacy["counts"] = ["Finder":2]
+legacy.removeValue(forKey:"showStatus")
+let original = try JSONSerialization.data(withJSONObject:legacy)
+defaults.set(original,forKey:legacyKey)
+let store = Store(defaults:defaults)
 precondition(store.language == .simplifiedChinese)
 precondition(store.saved.apps == existing.apps && store.saved.profiles.first?.name == "我的配置")
 let originalKeys = store.keys
 store.saved.language = .english
 precondition(store.text("配置") == "Configuration")
-precondition(store.text("%@ 模式",store.text(store.saved.mode)) == "Custom Mode")
+precondition(store.text("%@ 模式",store.text(store.saved.mode.rawValue)) == "Custom Mode")
 precondition(store.text("删除配置 %@","我的配置 100%") == "Delete profile 我的配置 100%")
 precondition(store.keys == originalKeys && store.availableApps == existing.apps)
-precondition(store.saved.position == "顶部" && store.saved.characters == "仅字母")
-let reloaded = Store()
+precondition(store.saved.position == .top && store.saved.characters == .letters)
+store.persist()
+let settingsKey = store.defaultsKey
+precondition(defaults.data(forKey:legacyKey) == original && defaults.data(forKey:settingsKey) != nil)
+let reloaded = Store(defaults:defaults)
+precondition(reloaded.usage.count == 2 && reloaded.usage.counts["Finder"] == 2)
 precondition(reloaded.language == .english && reloaded.saved.apps == existing.apps)
 precondition(reloaded.saved.profiles.first?.name == "我的配置")
 store.saved.language = .simplifiedChinese
-precondition(store.text("%@ 模式",store.text(store.saved.mode)) == "自定义 模式")
+precondition(store.text("%@ 模式",store.text(store.saved.mode.rawValue)) == "自定义 模式")
 precondition(store.text("按住 %@","⌥ Option") == "按住 ⌥ Option")
 for (key,value) in AppLanguage.englishText {
     precondition(value.range(of:"\\p{Han}",options:.regularExpression) == nil, "Untranslated: \(key)")
     precondition(key.components(separatedBy:"%@").count == value.components(separatedBy:"%@").count)
 }
+
+let damaged = Data("invalid".utf8)
+defaults.set(damaged,forKey:settingsKey)
+let recovered = Store(defaults:defaults)
+precondition(recovered.saved.apps == existing.apps && !recovered.message.isEmpty)
+recovered.saved.showStatus = false
+recovered.persist()
+precondition(defaults.data(forKey:settingsKey+".unreadable") == damaged)
+precondition(Store(defaults:defaults).saved.apps == existing.apps)
+print("配置备份与恢复检查通过")
 
 let delegate = Delegate()
 delegate.store.saved.language = .english
