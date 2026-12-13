@@ -47,12 +47,8 @@ final class Store: ObservableObject {
         runningApps = running()
         workspace.notificationCenter.publisher(for:NSWorkspace.didActivateApplicationNotification)
             .receive(on:RunLoop.main).sink { [weak self] n in
-                guard let self, let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                      let pending = self.pendingFocus, pending.pid == app.processIdentifier, app.isActive else { return }
-                self.pendingFocus = nil
-                guard ProcessInfo.processInfo.systemUptime < pending.deadline else { return }
-                self.raiseMainWindow(of:app)
-                self.recordSwitch(pending.path)
+                guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+                self?.finishActivation(app)
             }.store(in:&subscriptions)
     }
     var language: AppLanguage { saved.language ?? .simplifiedChinese }

@@ -15,7 +15,7 @@ cp .build/release/GlassSwitch quick.app/Contents/MacOS/GlassSwitch
 cat > quick.app/Contents/Info.plist <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>CFBundleExecutable</key><string>GlassSwitch</string><key>CFBundleIdentifier</key><string>local.craft.glassswitch</string><key>CFBundleName</key><string>quick</string><key>CFBundleDisplayName</key><string>quick</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>0.0.8</string><key>CFBundleVersion</key><string>0.0.8</string><key>LSMinimumSystemVersion</key><string>27.0</string><key>NSHighResolutionCapable</key><true/><key>NSHumanReadableCopyright</key><string>Independent reconstruction. System application icons belong to their respective owners.</string></dict></plist>
+<plist version="1.0"><dict><key>CFBundleExecutable</key><string>GlassSwitch</string><key>CFBundleIdentifier</key><string>local.craft.glassswitch</string><key>CFBundleName</key><string>quick</string><key>CFBundleDisplayName</key><string>quick</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>0.0.9</string><key>CFBundleVersion</key><string>0.0.9</string><key>LSMinimumSystemVersion</key><string>27.0</string><key>NSHighResolutionCapable</key><true/><key>NSHumanReadableCopyright</key><string>Independent reconstruction. System application icons belong to their respective owners.</string></dict></plist>
 PLIST
 /usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string AppIcon' quick.app/Contents/Info.plist
 /usr/libexec/PlistBuddy -c "Merge Resources/Updater.plist" quick.app/Contents/Info.plist

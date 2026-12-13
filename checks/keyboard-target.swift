@@ -5,6 +5,11 @@ final class TargetDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow!
     var monitor: Any?
     var blocker: NSPanel?
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if CommandLine.arguments.contains("--late-panel") {
+            DispatchQueue.main.asyncAfter(deadline:.now() + 0.06) { self.blocker?.orderFront(nil) }
+        }
+    }
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         window = NSWindow(contentRect:NSRect(x:160,y:180,width:420,height:160),styleMask:[.titled,.closable],backing:.buffered,defer:false)

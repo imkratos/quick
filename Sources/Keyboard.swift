@@ -29,7 +29,11 @@ extension Store {
             else if !showing { removeOverlayHotKeys() }
             return true
         }
-        if event.type == .keyDown, consumedKeys.contains(event.keyCode) { return true }
+        if event.type == .keyDown, consumedKeys.contains(event.keyCode) {
+            if event.isARepeat { return true }
+            // A fresh press means the previous key-up was missed.
+            consumedKeys.remove(event.keyCode)
+        }
         guard !editingShortcut, event.type == .flagsChanged || event.type == .keyDown else { return false }
         let flags = event.modifierFlags.intersection([.option,.command,.control,.shift,.function])
         guard flags.contains(modifierFlag) else {

@@ -48,7 +48,7 @@ extension Store {
                 // Reopen through Launch Services so an already-running app also
                 // restores its windows, even without Accessibility permission.
                 let configuration = NSWorkspace.OpenConfiguration()
-                configuration.activates = false
+                configuration.activates = true
                 NSWorkspace.shared.openApplication(at:URL(fileURLWithPath:entry.path),configuration:configuration) { app, error in
                     Task { @MainActor in
                         self.finishOpen(request:request,path:entry.path,app:app,error:error)
@@ -78,11 +78,27 @@ extension Store {
     func bringToFront(_ app: NSRunningApplication, path: String) {
         app.unhide()
         pendingFocus = (app.processIdentifier,path,ProcessInfo.processInfo.systemUptime + 3)
-        if app.isActive {
-            pendingFocus = nil
-            raiseMainWindow(of:app)
-            recordSwitch(path)
-        } else if !app.activate(options:[]) { pendingFocus = nil }
+        if !app.isActive { app.activate(options:[.activateAllWindows]) }
+        finishActivation(app)
+        let request = activationRequest
+        DispatchQueue.main.asyncAfter(deadline:.now() + 0.15) { [weak self] in
+            guard let self, request == self.activationRequest, self.pendingFocus != nil else { return }
+            if !app.isActive { app.activate(options:[.activateAllWindows]) }
+            self.finishActivation(app)
+        }
+    }
+    func finishActivation(_ app: NSRunningApplication) {
+        guard let pending = pendingFocus, pending.pid == app.processIdentifier, app.isActive else { return }
+        pendingFocus = nil
+        guard ProcessInfo.processInfo.systemUptime < pending.deadline else { return }
+        raiseMainWindow(of:app)
+        recordSwitch(pending.path)
+        // Window restoration can reorder panels after the activation notification.
+        let request = activationRequest
+        DispatchQueue.main.asyncAfter(deadline:.now() + 0.15) { [weak self] in
+            guard let self, request == self.activationRequest, app.isActive else { return }
+            self.raiseMainWindow(of:app)
+        }
     }
     func raiseMainWindow(of app: NSRunningApplication) {
         guard AXIsProcessTrusted() else { return }

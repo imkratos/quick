@@ -279,7 +279,7 @@ struct ContentView: View {
                     }
                 }
             }
-        case "关于":card("quick") { Image(nsImage:AppArtwork.icon).resizable().frame(width:80,height:80); Text(store.text("Swift 原生应用")).font(.title2); Text(store.text("为 macOS 27 构建，使用系统 Liquid Glass 材质。\n独立重建的应用切换工具，未使用原应用品牌素材。")).foregroundStyle(.secondary); Text(store.text("版本 %@",Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.8")).font(.caption) }
+        case "关于":card("quick") { Image(nsImage:AppArtwork.icon).resizable().frame(width:80,height:80); Text(store.text("Swift 原生应用")).font(.title2); Text(store.text("为 macOS 27 构建，使用系统 Liquid Glass 材质。\n独立重建的应用切换工具，未使用原应用品牌素材。")).foregroundStyle(.secondary); Text(store.text("版本 %@",Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.9")).font(.caption) }
         default:
             card("语言") {
                 Picker(store.text("语言"),selection:Binding(get:{store.language},set:{store.saved.language=$0})) {

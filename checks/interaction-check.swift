@@ -16,6 +16,8 @@ store.phase = .hidden
 precondition(!store.needsMonitorChange(trusted:true,tapWorking:nil))
 precondition(!store.handle(key(12,.command,"q")), "松开激活键后必须放行退出快捷键")
 precondition(!store.held, "漏掉松键事件后必须恢复状态")
+store.consumedKeys.insert(0)
+precondition(!store.handle(key(0,[],"a")) && store.consumedKeys.isEmpty, "漏掉松键后不能吞掉下一次真实按键")
 store.enabled = false
 _ = store.handle(key(0,.option,"a"))
 precondition(!store.held, "暂停时不建立会话")

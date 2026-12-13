@@ -11,7 +11,8 @@ var targets: [NSRunningApplication] = []
 let root = URL(fileURLWithPath:CommandLine.arguments[1])
 let mode = CommandLine.arguments[2]
 let fallback = mode == "fallback"
-let focusCheck = mode == "focus"
+let direct = mode == "direct"
+let focusCheck = mode == "focus" || direct
 let packaged = mode == "packaged"
 var packagedApp: NSRunningApplication?
 var originalPackagedSettings: [String:Data] = [:]
@@ -32,7 +33,7 @@ for name in ["A", "B"] {
     let log = root.appendingPathComponent("\(name).log")
     FileManager.default.createFile(atPath:log.path,contents:Data())
     let config = NSWorkspace.OpenConfiguration()
-    config.arguments = [log.path] + (focusCheck ? ["--blocker"] : []); config.createsNewApplicationInstance = true
+    config.arguments = [log.path] + (focusCheck ? ["--blocker"] : []) + (direct ? ["--late-panel"] : []); config.createsNewApplicationInstance = true
     var done = false
     NSWorkspace.shared.openApplication(at:root.appendingPathComponent("\(name).app"),configuration:config) { target, error in
         if let target { targets.append(target) } else { print("Launch error: \(String(describing:error))") }
@@ -48,6 +49,24 @@ store.saved.apps = [Entry(path:root.appendingPathComponent("A.app").path,key:"1"
 store.saved.delay = 0.04; store.saved.hideAfter = 0
 store.saved.modifier = .option; store.saved.hideFront = false
 store.saved.silent = []; store.saved.doublePress = false
+if direct {
+    for target in [0,1,0,1] {
+        targets[target].hide()
+        wait(0.15)
+        store.activate(store.apps[target])
+        wait(0.5)
+        expect(targets[target].isActive, "隐藏的目标应用应激活")
+        let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly,kCGNullWindowID) as? [[String:Any]] ?? []
+        let front = windows.first { ($0[kCGWindowLayer as String] as? Int) == 0 && targets.map(\.processIdentifier).contains($0[kCGWindowOwnerPID as String] as? Int32 ?? -1) }
+        let bounds = front?[kCGWindowBounds as String] as? [String:Any]
+        expect(front?[kCGWindowOwnerPID as String] as? Int32 == targets[target].processIdentifier && bounds?["Width"] as? Int == 420,"激活后主窗口必须在延迟显示的面板之前")
+    }
+    expect(store.usage.count == 4,"每次切换只能计数一次")
+    for target in targets { target.terminate() }
+    defaults.removePersistentDomain(forName:suite)
+    print("直接切换检查失败项数 \(failures)")
+    exit(failures == 0 ? 0 : 1)
+}
 if packaged {
     for key in packagedKeys { originalPackagedSettings[key] = packagedDefaults.data(forKey:key) }
     packagedDefaults.set(try! JSONEncoder().encode(store.saved),forKey:store.defaultsKey)
