@@ -14,7 +14,6 @@ extension Store {
             message = text("此快捷键无法注册，请更换按键或授权辅助功能。")
             return
         }
-        if let index = apps.firstIndex(of:entry) { selected = index }
         activate(entry)
     }
     func endSession() {
@@ -27,7 +26,7 @@ extension Store {
     func handle(_ event: NSEvent) -> Bool {
         if event.type == .keyUp, consumedKeys.remove(event.keyCode) != nil {
             if !held { unregisterFallbackHotKeys(keeping:consumedKeys) }
-            else if !showing { removeNavigationKeys() }
+            else if !showing { removeOverlayHotKeys() }
             return true
         }
         if event.type == .keyDown, consumedKeys.contains(event.keyCode) { return true }
@@ -37,9 +36,7 @@ extension Store {
             if held { endSession() }
             return false
         }
-        // Arrow keys carry the function flag even on a standard keyboard.
-        let arrows = [123,124].contains(event.keyCode)
-        guard flags == modifierFlag || (arrows && flags == modifierFlag.union(.function)) else { return false }
+        guard flags == modifierFlag else { return false }
         if event.type == .flagsChanged {
             if phase == .preview { dismiss() }
             guard !held else { return false }
@@ -67,16 +64,6 @@ extension Store {
             guard showing else { return false }
             consumedKeys.insert(event.keyCode)
             dismiss()
-            return true
-        }
-        if arrows || event.keyCode == 48 {
-            guard showing, !apps.isEmpty else { return false }
-            consumedKeys.insert(event.keyCode)
-            selected = (selected + (event.keyCode == 123 ? apps.count - 1 : 1)) % apps.count
-            return true
-        }
-        if event.keyCode == 36, showing, apps.indices.contains(selected) {
-            choose(apps[selected],with:event)
             return true
         }
         guard showing || directKeys else { return false }
@@ -157,7 +144,7 @@ extension Store {
             let result = UCKeyTranslate(layout,code,UInt16(kUCKeyActionDown),0,UInt32(LMGetKbdType()),OptionBits(kUCKeyTranslateNoDeadKeysMask),&dead,chars.count,&length,&chars)
             let key = result == noErr ? String(utf16CodeUnits:chars,count:length).uppercased() : ""
             guard fallbackHotKeys[code] == nil,
-                  assigned.contains(key) || (showing && navigationKeys.contains(code)) else { continue }
+                  assigned.contains(key) || (showing && code == 53) else { continue }
             var reference: EventHotKeyRef?
             if RegisterEventHotKey(UInt32(code),modifiers,EventHotKeyID(signature:0x47535743,id:UInt32(code)),GetApplicationEventTarget(),0,&reference) == noErr, let reference {
                 fallbackHotKeys[code] = reference; fallbackCharacters[code] = key
@@ -166,9 +153,8 @@ extension Store {
             }
         }
     }
-    private var navigationKeys: Set<UInt16> { [36,48,53,123,124] }
-    func removeNavigationKeys() {
-        let keep = directKeys ? Set(fallbackHotKeys.keys).subtracting(navigationKeys) : []
+    func removeOverlayHotKeys() {
+        let keep = directKeys ? Set(fallbackHotKeys.keys).subtracting([53]) : []
         unregisterFallbackHotKeys(keeping:keep.union(consumedKeys))
     }
     func unregisterFallbackHotKeys(keeping keys: Set<UInt16> = []) {

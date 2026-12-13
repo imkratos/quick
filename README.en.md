@@ -15,9 +15,9 @@ quick is a native macOS app switcher built with Swift, SwiftUI, and AppKit, feat
 - **Switching behavior**: Adjust the display delay and auto-hide timeout, double-press the activation key to pause or enable quick, and hide the frontmost app when selecting it again.
 - **Silent apps**: Hide the switcher in selected apps and optionally disable switching shortcuts there as well.
 - **Interface languages**: Choose Simplified Chinese or English in **General → Language**. The interface and menus update immediately, and your choice is saved.
-- **Automatic updates**: Sparkle checks for new versions periodically and guides downloading, installation, and relaunch. Choose **Check for Updates…** from either app menu to check manually.
+- **Automatic updates**: Turn automatic checks on or off in **General → Software Update**. Manual checks remain available there and in both app menus.
 - **Menu bar and launch at login**: Access quick from the menu bar. Launch at login uses macOS login item management and requires system acceptance of the registration.
-- **Local usage statistics**: Track total switches and switches per app.
+- **Local usage statistics**: Track total switches and switches per app. Choose **Usage → Clear Usage…** and confirm to reset all counts.
 
 ## Requirements and installation
 
@@ -41,7 +41,7 @@ shasum -a 256 -c quick-0.0.2-macos-arm64.dmg.sha256
 3. Allow quick in **System Settings → Privacy & Security → Accessibility** to enable full global key interception, direct shortcuts without waiting for the overlay, and window focus restoration. Permission status updates automatically.
 4. Adjust the appearance, activation key, silent app list, and custom profiles to suit your workflow.
 
-Navigation, Return and Escape are active only while the overlay is visible. Extra modifiers pass through. Option supports direct selection. With Command, Control or Shift, wait for the overlay before the first selection. When the delay is 2.5 or silent shortcuts are enabled in a silent app, assigned characters work directly and may conflict with other shortcuts.
+The overlay displays apps and shortcuts. Escape dismisses it. Arrow keys, Tab and Return pass through. Clicking an icon does not switch apps. Extra modifiers pass through. Option supports direct selection. With Command, Control or Shift, wait for the overlay before the first selection. When the delay is 2.5 or silent shortcuts are enabled in a silent app, assigned characters work directly and may conflict with other shortcuts.
 
 Profile imports are limited to 1 MiB and 512 installed apps with unique paths and nonempty shortcut assignments that do not overlap. Empty shortcuts are allowed. Import asks for confirmation and backs up unsaved lists. Usage counts successful activations and hides.
 

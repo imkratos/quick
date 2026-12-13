@@ -19,7 +19,6 @@ final class Store: ObservableObject {
     @Published var phase = Phase.idle
     var held: Bool { phase != .idle && phase != .preview }
     var showing: Bool { phase == .visible || phase == .preview }
-    @Published var selected = 0
     @Published var editingShortcut = false { didSet { if editingShortcut { endSession() } } }
     @Published var globalShortcutsAvailable = false
     @Published var loginItemStatus = SMAppService.mainApp.status

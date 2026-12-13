@@ -63,6 +63,13 @@ extension Store {
         else if let app { bringToFront(app,path:path) }
     }
 
+    func clearUsage() {
+        do {
+            try repository.saveUsage(Usage())
+            usage = Usage()
+        } catch { message = error.localizedDescription }
+    }
+
     func recordSwitch(_ path: String) {
         usage.record(path)
         do { try repository.saveUsage(usage) }

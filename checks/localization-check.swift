@@ -38,6 +38,12 @@ let settingsKey = store.defaultsKey
 precondition(defaults.data(forKey:legacyKey) == original && defaults.data(forKey:settingsKey) != nil)
 let reloaded = Store(defaults:defaults)
 precondition(reloaded.usage.count == 2 && reloaded.usage.counts["Finder"] == 2)
+reloaded.clearUsage()
+precondition(reloaded.usage.count == 0 && reloaded.usage.counts.isEmpty)
+let cleared = Store(defaults:defaults)
+precondition(cleared.usage.count == 0 && cleared.usage.counts.isEmpty && cleared.saved.apps == existing.apps)
+cleared.recordSwitch("Finder")
+precondition(cleared.usage.count == 1 && cleared.usage.counts == ["Finder":1])
 precondition(reloaded.language == .english && reloaded.saved.apps == existing.apps)
 precondition(reloaded.saved.profiles.first?.name == "我的配置")
 store.saved.language = .simplifiedChinese
@@ -78,7 +84,7 @@ if CommandLine.arguments.count > 1 {
     let window = NSWindow(contentRect:NSRect(x:0,y:0,width:1000,height:740),styleMask:[.titled],backing:.buffered,defer:false)
     window.isReleasedWhenClosed = false
     store.saved.language = .english
-    let view = NSHostingView(rootView:ContentView(store:store))
+    let view = NSHostingView(rootView:ContentView(store:store,updater:delegate.updaterController.updater))
     window.contentView = view
     window.orderFront(nil)
     for (index,page) in ["通用","配置","外观","高级","静默模式","用量","关于"].enumerated() {

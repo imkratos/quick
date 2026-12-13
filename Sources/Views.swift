@@ -1,4 +1,5 @@
 import SwiftUI
+import Sparkle
 import Combine
 import AppKit
 import ServiceManagement
@@ -12,24 +13,22 @@ private struct AppDrag: Codable, Transferable {
 }
 
 struct AppTile: View {
-    let entry: Entry; var language: AppLanguage = .simplifiedChinese; var scale = 0.7; var action: ()->Void
+    let entry: Entry; var language: AppLanguage = .simplifiedChinese; var scale = 0.7
     var body: some View {
-        Button(action:action) {
-            VStack(spacing:7) {
-                Image(nsImage:NSWorkspace.shared.icon(forFile:entry.path))
-                    .resizable().interpolation(.high)
-                    .frame(width:56 + scale * 32,height:56 + scale * 32)
-                Text(entry.name).font(.system(size:12,weight:.medium))
-                    .lineLimit(1).truncationMode(.middle).frame(maxWidth:.infinity)
-                Text(entry.key.isEmpty ? "—" : entry.key)
-                    .font(.system(size:11,weight:.medium))
-                    .foregroundStyle(.secondary)
-                    .frame(height:16)
-            }
-            .frame(width:74 + scale * 32).padding(.vertical,4).padding(.horizontal,2)
-            .contentShape(Rectangle())
+        VStack(spacing:7) {
+            Image(nsImage:NSWorkspace.shared.icon(forFile:entry.path))
+                .resizable().interpolation(.high)
+                .frame(width:56 + scale * 32,height:56 + scale * 32)
+            Text(entry.name).font(.system(size:12,weight:.medium))
+                .lineLimit(1).truncationMode(.middle).frame(maxWidth:.infinity)
+            Text(entry.key.isEmpty ? "—" : entry.key)
+                .font(.system(size:11,weight:.medium))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal,7).frame(minWidth:24,minHeight:17)
+                .background(.primary.opacity(0.07),in:RoundedRectangle(cornerRadius:6))
         }
-        .buttonStyle(.plain)
+        .frame(width:74 + scale * 32).padding(.vertical,4).padding(.horizontal,2)
+        .accessibilityElement(children:.ignore)
         .accessibilityLabel(entry.name)
         .accessibilityValue(entry.key.isEmpty ? "" : language.text("快捷键 %@",entry.key))
     }
@@ -55,7 +54,6 @@ struct SwitchBarGlass<Content: View>: NSViewRepresentable {
 struct SwitchBar: View {
     @ObservedObject var store: Store; var compact: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     private let shape = RoundedRectangle(cornerRadius:26,style:.continuous)
     var body: some View {
@@ -71,29 +69,15 @@ struct SwitchBar: View {
         }
     }
     private var content: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal,showsIndicators:false) {
-                HStack(spacing:4) {
-                    if store.apps.isEmpty {
-                        Text(store.text("暂无 App，请在设置中添加")).font(.callout).foregroundStyle(.secondary).frame(minWidth:260).frame(height:118)
-                    }
-                    ForEach(Array(store.apps.enumerated()),id:\.element.id) { i,a in
-                        AppTile(entry:a,language:store.language,scale:store.saved.size) { store.activate(a) }
-                            .background {
-                                if store.showing && store.selected == i {
-                                    RoundedRectangle(cornerRadius:14)
-                                        .fill(Color.accentColor.opacity(0.2))
-                                        .strokeBorder(Color.accentColor,lineWidth:contrast == .increased ? 3 : 2)
-                                }
-                            }
-                            .accessibilityAddTraits(store.showing && store.selected == i ? .isSelected : [])
-                            .id(i)
-                    }
-                }.padding(.horizontal,10).padding(.vertical,6)
-            }
-            .onChange(of:store.selected) { _, index in
-                withAnimation(reduceMotion ? nil : .spring(response:0.3,dampingFraction:1)) { proxy.scrollTo(index,anchor:.center) }
-            }
+        ScrollView(.horizontal,showsIndicators:false) {
+            HStack(spacing:4) {
+                if store.apps.isEmpty {
+                    Text(store.text("暂无 App，请在设置中添加")).font(.callout).foregroundStyle(.secondary).frame(minWidth:260).frame(height:118)
+                }
+                ForEach(store.apps) { app in
+                    AppTile(entry:app,language:store.language,scale:store.saved.size)
+                }
+            }.padding(.horizontal,10).padding(.vertical,6)
         }
         .frame(maxWidth:.infinity).frame(height:store.overlayHeight)
     }
@@ -101,7 +85,7 @@ struct SwitchBar: View {
 struct SettingsBackdrop: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.material = .underWindowBackground
+        view.material = .sidebar
         view.blendingMode = .behindWindow
         view.state = .followsWindowActiveState
         return view
@@ -119,12 +103,20 @@ struct SettingsGlass: ViewModifier {
                 .background(Color(nsColor:.windowBackgroundColor),in:shape)
                 .overlay { shape.strokeBorder(.primary.opacity(contrast == .increased ? 0.5 : 0.12),lineWidth:1) }
         } else {
-            content.glassEffect(.regular,in:shape)
+            content
+                .background(.white.opacity(0.06),in:shape)
+                .glassEffect(.regular,in:shape)
+                .overlay {
+                    shape.strokeBorder(LinearGradient(colors:[.white.opacity(0.45),.white.opacity(0.08)],
+                                                      startPoint:.topLeading,endPoint:.bottomTrailing),lineWidth:1)
+                }
         }
     }
 }
 struct ContentView: View {
     @ObservedObject var store: Store
+    let updater: SPUUpdater
+    @State private var confirmClearUsage = false
     let pages = [("配置","square.grid.2x2"),("通用","gearshape"),("外观","paintpalette"),("高级","slider.horizontal.3"),("静默模式","moon"),("用量","chart.bar"),("关于","info.circle")]
     @FocusState var shortcutFocused: Bool
     @State var profileName=""
@@ -143,16 +135,11 @@ struct ContentView: View {
                         Label {
                             Text(store.text(page)).frame(maxWidth:.infinity,alignment:.leading)
                         } icon: {
-                            Image(systemName:icon).frame(width:20)
+                            Image(systemName:icon).foregroundStyle(Color.accentColor).frame(width:20)
                         }
                         .font(.system(size:13,weight:store.page==page ? .semibold : .medium))
                         .padding(.horizontal,12).padding(.vertical,11)
-                        .background {
-                            if store.page == page {
-                                RoundedRectangle(cornerRadius:12,style:.continuous)
-                                    .fill(Color.accentColor.opacity(0.14))
-                            }
-                        }
+                        .foregroundStyle(store.page == page ? .primary : .secondary)
                         .contentShape(RoundedRectangle(cornerRadius:12,style:.continuous))
                     }
                     .buttonStyle(.plain)
@@ -174,7 +161,7 @@ struct ContentView: View {
                         .frame(maxWidth:.infinity)
                         .padding(.vertical,4)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.glass)
                 .controlSize(.regular)
                 .accessibilityIdentifier("quick.quit")
                 .help(store.text("退出 quick（⌘Q）"))
@@ -195,7 +182,7 @@ struct ContentView: View {
                     }.buttonStyle(.glass).controlSize(.large)
                 }.padding(.horizontal,28).padding(.top,28).padding(.bottom,20)
                 ScrollView {
-                    GlassEffectContainer(spacing:20) {
+                    GlassEffectContainer(spacing:8) {
                         VStack(alignment:.leading,spacing:20) { pageContent }
                             .padding(.horizontal,28).padding(.vertical,12)
                             .frame(maxWidth:.infinity,alignment:.leading)
@@ -212,7 +199,14 @@ struct ContentView: View {
             }.frame(maxWidth:.infinity)
         }
         .environment(\.locale,store.language.locale)
-        .background { SettingsBackdrop().ignoresSafeArea() }
+        .background {
+            SettingsBackdrop()
+                .overlay {
+                    LinearGradient(colors:[Color.accentColor.opacity(0.12),.clear,.cyan.opacity(0.09)],
+                                   startPoint:.topLeading,endPoint:.bottomTrailing)
+                }
+                .ignoresSafeArea()
+        }
         .buttonStyle(.bordered)
         .toggleStyle(.switch)
         .frame(minWidth:860,minHeight:650)
@@ -235,7 +229,7 @@ struct ContentView: View {
         switch store.page {
         case "配置": configuration
         case "外观":
-            card("实时预览") { SwitchBar(store:store,compact:false); Text(store.text("原生 Liquid Glass 背景，透明度越高越通透；开启系统“减少透明度”时使用不透明背景。")).font(.caption).foregroundStyle(.secondary) }
+            card("实时预览") { SwitchBar(store:store,compact:true); Text(store.text("原生 Liquid Glass 背景，透明度越高越通透；开启系统“减少透明度”时使用不透明背景。")).font(.caption).foregroundStyle(.secondary) }
             card("App 条") {
                 Picker(store.text("背景透明度"),selection:Binding(get:{store.saved.glassTransparency ?? .high},set:{store.saved.glassTransparency=$0})) {
                     ForEach(GlassTransparency.allCases,id:\.self) { Text(store.text($0.rawValue)).tag($0) }
@@ -255,13 +249,45 @@ struct ContentView: View {
         case "静默模式":
             card("静默名单") { Text(store.text("当前 App 在此列表中时，不显示切换器。")).font(.caption).foregroundStyle(.secondary); entries(store.saved.silent,target:"静默模式"); Button(store.text("添加 App…"),systemImage:"plus") {store.pick("静默模式")}; Toggle(store.text("同时禁用这些 App 内的切换快捷键"),isOn:$store.saved.disableSilentKeys) }
         case "用量":
-            card("切换统计") { HStack(alignment:.firstTextBaseline) { Text("\(store.usage.count)").font(.system(size:48,weight:.light,design:.rounded)); Text(store.text("次切换")).foregroundStyle(.secondary) }; if store.usage.count==0 {Text(store.text("开始使用后，你的切换记录会显示在这里。")).foregroundStyle(.secondary)}; ForEach(store.usage.counts.sorted{$0.value > $1.value},id:\.key) { p,c in HStack {Text(Entry(path:p,key:"").name).frame(width:130,alignment:.leading); GeometryReader {g in RoundedRectangle(cornerRadius:4).fill(.blue.gradient).frame(width:max(4,g.size.width*CGFloat(c)/CGFloat(max(store.usage.count,1))))}.frame(height:12);Text("\(c)") } } }
-        case "关于":card("quick") { Image(nsImage:AppArtwork.icon).resizable().frame(width:80,height:80); Text(store.text("Swift 原生应用")).font(.title2); Text(store.text("为 macOS 27 构建，使用系统 Liquid Glass 材质。\n独立重建的应用切换工具，未使用原应用品牌素材。")).foregroundStyle(.secondary); Text(store.text("版本 %@",Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.7")).font(.caption) }
+            card("切换统计") {
+                HStack {
+                    HStack(alignment:.firstTextBaseline) {
+                        Text("\(store.usage.count)").font(.system(size:48,weight:.light,design:.rounded))
+                        Text(store.text("次切换")).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(store.text("清空用量…"),systemImage:"trash") { confirmClearUsage = true }
+                        .disabled(store.usage.count == 0)
+                        .alert(store.text("清空所有用量记录？"),isPresented:$confirmClearUsage) {
+                            Button(store.text("取消"),role:.cancel) {}
+                            Button(store.text("清空"),role:.destructive) { store.clearUsage() }
+                        } message: {
+                            Text(store.text("总切换次数和每个 App 的记录都将清零，无法撤销。"))
+                        }
+                }
+                if store.usage.count == 0 {
+                    Text(store.text("开始使用后，你的切换记录会显示在这里。")).foregroundStyle(.secondary)
+                }
+                ForEach(store.usage.counts.sorted{$0.value > $1.value},id:\.key) { path,count in
+                    HStack {
+                        Text(Entry(path:path,key:"").name).frame(width:130,alignment:.leading)
+                        GeometryReader { g in
+                            Capsule().fill(Color.accentColor.gradient)
+                                .frame(width:max(4,g.size.width*CGFloat(count)/CGFloat(max(store.usage.count,1))))
+                        }.frame(height:12)
+                        Text("\(count)").monospacedDigit()
+                    }
+                }
+            }
+        case "关于":card("quick") { Image(nsImage:AppArtwork.icon).resizable().frame(width:80,height:80); Text(store.text("Swift 原生应用")).font(.title2); Text(store.text("为 macOS 27 构建，使用系统 Liquid Glass 材质。\n独立重建的应用切换工具，未使用原应用品牌素材。")).foregroundStyle(.secondary); Text(store.text("版本 %@",Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.8")).font(.caption) }
         default:
             card("语言") {
                 Picker(store.text("语言"),selection:Binding(get:{store.language},set:{store.saved.language=$0})) {
                     ForEach(AppLanguage.allCases,id:\.self) { Text($0.name).tag($0) }
                 }
+            }
+            card("软件更新") {
+                UpdateControls(store:store,updater:updater)
             }
             card("启动与菜单栏") {
                 Toggle(store.text("显示菜单栏图标"),isOn:$store.saved.showStatus)
@@ -316,5 +342,26 @@ struct ContentView: View {
                 }
             }
         }
+    }
+}
+
+private struct UpdateControls: View {
+    @ObservedObject var store: Store
+    let updater: SPUUpdater
+    @State private var automatic = false
+    @State private var canCheck = false
+
+    var body: some View {
+        HStack {
+            VStack(alignment:.leading,spacing:5) {
+                Toggle(store.text("自动检查更新"),isOn:Binding(get:{automatic},set:{updater.automaticallyChecksForUpdates = $0}))
+                Text(store.text("每天检查一次，安装前会征求你的确认。")).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(store.text("检查更新…"),systemImage:"arrow.clockwise") { updater.checkForUpdates() }
+                .buttonStyle(.glass).disabled(!canCheck)
+        }
+        .onReceive(updater.publisher(for:\.automaticallyChecksForUpdates)) { automatic = $0 }
+        .onReceive(updater.publisher(for:\.canCheckForUpdates)) { canCheck = $0 }
     }
 }

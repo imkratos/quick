@@ -5,7 +5,6 @@ extension Store {
     var overlayHeight: CGFloat { 126 + saved.size * 32 }
     func present() {
         guard enabled, !silentNow else { return }
-        selected = 0
         phase = held ? .visible : .preview
         if held && eventTap == nil { registerFallbackHotKeys() }
         if overlay == nil {
@@ -44,6 +43,6 @@ extension Store {
         overlay?.orderOut(nil)
         timer?.invalidate(); timer = nil
         hideTimer?.invalidate(); hideTimer = nil
-        if !fallbackHotKeys.isEmpty { removeNavigationKeys() }
+        if !fallbackHotKeys.isEmpty { removeOverlayHotKeys() }
     }
 }

@@ -93,8 +93,12 @@ for _ in 0..<3 {
     precondition(store.showing && store.overlay?.isVisible == true, "再次长按必须重新显示浮层")
     precondition(store.overlay?.hidesOnDeactivate == false, "切到其他 App 后浮层仍需可见")
     precondition(!store.handle(key(18,[.option,.command],"1")), "浮层可见时仍要放行额外修饰键")
-    precondition(store.handle(key(48,.option,"\t")) && store.selected == 1)
-    let release = NSEvent.keyEvent(with:.keyUp,location:.zero,modifierFlags:.option,timestamp:0,windowNumber:0,context:nil,characters:"\t",charactersIgnoringModifiers:"\t",isARepeat:false,keyCode:48)!
+    for (code,character) in [(123,""),(124,""),(48,"\t"),(36,"\r")] {
+        precondition(!store.handle(key(UInt16(code),.option,character)))
+        precondition(store.fallbackHotKeys[UInt16(code)] == nil)
+    }
+    precondition(store.handle(key(53,.option,"")) && !store.showing, "Esc 仍能关闭浮层")
+    let release = NSEvent.keyEvent(with:.keyUp,location:.zero,modifierFlags:.option,timestamp:0,windowNumber:0,context:nil,characters:"",charactersIgnoringModifiers:"",isARepeat:false,keyCode:53)!
     precondition(store.handle(release))
     let session = store.apps
     store.saved.apps.reverse()
@@ -136,7 +140,6 @@ precondition(store.usage.count == before && !store.message.isEmpty)
 print("配置与切换检查通过：按键分配、导入校验、失败不计数")
 if CommandLine.arguments.count > 1 {
     store.present()
-    store.selected = 1
     RunLoop.main.run(until:Date().addingTimeInterval(0.2))
     let view = store.overlay!.contentView!
     store.overlay!.displayIfNeeded()

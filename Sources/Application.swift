@@ -42,7 +42,7 @@ class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.title="quick";window.titleVisibility = .hidden;window.titlebarAppearsTransparent=true;window.isReleasedWhenClosed=false
         window.titlebarSeparatorStyle = .none
         window.isOpaque=false;window.backgroundColor = .clear
-        let settingsView = NSHostingView(rootView:ContentView(store:store))
+        let settingsView = NSHostingView(rootView:ContentView(store:store,updater:updaterController.updater))
         settingsView.wantsLayer = true
         settingsView.layer?.cornerRadius = 26
         settingsView.layer?.cornerCurve = .continuous
