@@ -4,7 +4,7 @@
 
 quick 是一款原生 macOS 应用切换工具，使用 Swift、SwiftUI 和 AppKit 构建，搭配系统 Liquid Glass 材质。按住激活键，再按应用对应的字符，即可打开或切换应用，减少在窗口和 Dock 之间寻找目标的操作。
 
-![quick 配置界面：切换器模式与快捷键设置](shots/configuration.png)
+![quick 配置窗口中的 App 与快捷键列表](shots/configuration.png)
 
 ## 功能
 
@@ -22,7 +22,7 @@ quick 是一款原生 macOS 应用切换工具，使用 Swift、SwiftUI 和 AppK
 ## 系统要求与安装
 
 - Apple Silicon Mac（arm64）。
-- macOS 27 或更新版本；当前发布包的最低系统版本为 27.0。
+- quick 0.1.0 起需要 macOS 15 或更新版本。macOS 26 起使用系统 Liquid Glass，macOS 15 使用原生半透明材质。v0.0.x 安装包需要 macOS 27。
 
 在本仓库的 **Releases** 页面下载 `quick-X.Y.Z-macos-arm64.dmg`，打开后将 `quick.app` 拖入 `Applications`，再从“应用程序”启动。
 
@@ -39,7 +39,7 @@ shasum -a 256 -c quick-0.0.2-macos-arm64.dmg.sha256
 1. 启动 quick，在“配置”中选择 Dock、切换器或自定义模式。
 2. 按住 `⌥ Option`，等待浮层出现，再按目标应用下方的字符切换应用。
 3. 在“系统设置 → 隐私与安全性 → 辅助功能”中授权 quick，以启用完整的全局按键拦截、无需等待浮层的快捷直达及窗口焦点恢复。权限状态会自动更新。
-4. 按需要设置外观、激活键、静默名单及自定义配置。
+4. 按需要设置外观、激活键、静默名单及自定义配置。按 `⌘F` 可在配置、静默名单或用量中查找 App，按 `⌘,` 可打开设置。
 
 未授权辅助功能时，仍可长按激活键显示浮层，再使用系统快捷键选择应用。显示延迟设为 `2.5` 表示不自动显示浮层；自动隐藏设为 `0` 表示不自动隐藏。
 

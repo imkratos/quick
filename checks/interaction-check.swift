@@ -63,6 +63,10 @@ store.saved.silent = []
 
 store.saved.doublePress = false
 store.enabled = true
+store.present()
+precondition(store.showing && !store.held, "工具栏预览必须独立于激活键会话")
+precondition(store.handle(key(53, [], "")) && !store.showing, "Esc 必须关闭工具栏打开的预览")
+store.resetInteraction()
 func modifier(_ down: Bool) -> NSEvent {
     let event = CGEvent(keyboardEventSource:nil,virtualKey:58,keyDown:down)!
     event.type = .flagsChanged

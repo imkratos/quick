@@ -34,8 +34,14 @@ extension Store {
             // A fresh press means the previous key-up was missed.
             consumedKeys.remove(event.keyCode)
         }
-        guard !editingShortcut, event.type == .flagsChanged || event.type == .keyDown else { return false }
+        guard !editingShortcut, !(NSApp.isActive && editingSearch),
+              event.type == .flagsChanged || event.type == .keyDown else { return false }
         let flags = event.modifierFlags.intersection([.option,.command,.control,.shift,.function])
+        if event.type == .keyDown, event.keyCode == 53, showing, flags.isEmpty || flags == modifierFlag {
+            consumedKeys.insert(event.keyCode)
+            if flags.isEmpty { endSession() } else { dismiss() }
+            return true
+        }
         guard flags.contains(modifierFlag) else {
             if held { endSession() }
             return false
@@ -63,12 +69,9 @@ extension Store {
             return false
         }
         guard enabled, !event.isARepeat, !(silentNow && saved.disableSilentKeys) else { return false }
-        if NSApp.isActive && flags == .command && [12,43].contains(event.keyCode) { return false }
-        if event.keyCode == 53 {
-            guard showing else { return false }
-            consumedKeys.insert(event.keyCode)
-            dismiss()
-            return true
+        if NSApp.isActive && flags == .command {
+            let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
+            if [",", "q", "f", "w", "m", "z", "x", "c", "v", "a"].contains(key) { return false }
         }
         guard showing || directKeys else { return false }
         let key = event.charactersIgnoringModifiers?.uppercased() ?? ""

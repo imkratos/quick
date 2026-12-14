@@ -11,7 +11,11 @@ final class Store: ObservableObject {
         saveTimer = Timer.scheduledTimer(withTimeInterval:0.3,repeats:false) { [weak self] _ in self?.persist() }
     } }
     @Published var usage: Usage
-    @Published var page = "配置"
+    @Published var page = "配置" {
+        didSet { if page != oldValue { searchText = "" } }
+    }
+    @Published var searchText = ""
+    var editingSearch = false
     @Published var enabled = true {
         didSet { if !enabled { endSession() } }
     }

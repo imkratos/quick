@@ -41,45 +41,72 @@ extension Store {
         panel.allowedContentTypes = [.applicationBundle]
         panel.allowsMultipleSelection = true
         panel.directoryURL = URL(fileURLWithPath:"/Applications")
-        guard panel.runModal() == .OK else { return }
-        for url in panel.urls {
-            let entry = Entry(path:url.path,key:"")
-            switch target {
-            case "静默模式":
-                if !saved.silent.contains(where:{$0.path == entry.path}) { saved.silent.append(entry) }
-            case "过滤":
-                if !saved.excluded.contains(where:{$0.path == entry.path}) { saved.excluded.append(entry) }
-            default: addApp(url.path)
+        present(panel) { [weak self] in
+            guard let self else { return }
+            for url in panel.urls {
+                let entry = Entry(path: url.path, key: "")
+                switch target {
+                case "静默模式":
+                    if !self.saved.silent.contains(where: { $0.path == entry.path }) { self.saved.silent.append(entry) }
+                case "过滤":
+                    if !self.saved.excluded.contains(where: { $0.path == entry.path }) { self.saved.excluded.append(entry) }
+                default: self.addApp(url.path)
+                }
             }
         }
     }
 
     func exportProfile() {
         let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = text("quick配置.json")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try JSONEncoder().encode(Profile(name:text("自定义配置"),apps:saved.apps)).write(to:url,options:.atomic) }
-        catch { message = error.localizedDescription }
+        present(panel) { [weak self] in
+            guard let self, let url = panel.url else { return }
+            do { try JSONEncoder().encode(Profile(name: self.text("自定义配置"), apps: self.saved.apps)).write(to: url, options: .atomic) }
+            catch { self.message = error.localizedDescription }
+        }
     }
 
     func importProfile() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            let profile = try Profile.read(from:url)
-            let confirm = NSAlert()
-            confirm.messageText = text("导入配置 %@（%@ 个 App）？",profile.name,String(profile.apps.count))
-            confirm.informativeText = text("导入将替换当前列表，未保存的列表会自动备份。")
-            confirm.addButton(withTitle:text("导入"))
-            confirm.addButton(withTitle:text("取消"))
-            guard confirm.runModal() == .alertFirstButtonReturn else { return }
-            if !saved.apps.isEmpty && !saved.profiles.contains(where: { $0.apps == saved.apps }) {
-                saved.profiles.append(Profile(name:text("导入前备份"),apps:saved.apps))
+        let parent = NSApp.keyWindow
+        present(panel) { [weak self] in
+            guard let self, let url = panel.url else { return }
+            do {
+                let profile = try Profile.read(from: url)
+                let confirm = NSAlert()
+                confirm.messageText = self.text("导入配置 %@（%@ 个 App）？", profile.name, String(profile.apps.count))
+                confirm.informativeText = self.text("导入将替换当前列表，未保存的列表会自动备份。")
+                confirm.addButton(withTitle: self.text("导入"))
+                confirm.addButton(withTitle: self.text("取消"))
+                let apply: (NSApplication.ModalResponse) -> Void = { [weak self] result in
+                    if result == .alertFirstButtonReturn { self?.applyProfile(profile) }
+                }
+                if let parent { confirm.beginSheetModal(for: parent, completionHandler: apply) }
+                else { apply(confirm.runModal()) }
+            } catch {
+                self.message = self.text("无法导入：") + error.localizedDescription
             }
-            saved.profiles.append(profile)
-            saved.apps = profile.apps
-            saved.mode = .custom
-        } catch { message = text("无法导入：") + error.localizedDescription }
+        }
+    }
+
+    private func present(_ panel: NSSavePanel, selected: @escaping () -> Void) {
+        if let window = NSApp.keyWindow {
+            panel.beginSheetModal(for: window) { response in
+                if response == .OK { selected() }
+            }
+        } else if panel.runModal() == .OK {
+            selected()
+        }
+    }
+
+    private func applyProfile(_ profile: Profile) {
+        if !saved.apps.isEmpty && !saved.profiles.contains(where: { $0.apps == saved.apps }) {
+            saved.profiles.append(Profile(name: text("导入前备份"), apps: saved.apps))
+        }
+        saved.profiles.append(profile)
+        saved.apps = profile.apps
+        saved.mode = .custom
     }
 }

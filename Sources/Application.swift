@@ -31,24 +31,34 @@ enum AppArtwork {
 
 class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let updaterController = SPUStandardUpdaterController(startingUpdater:false,updaterDelegate:nil,userDriverDelegate:nil)
-    let store=Store(); var window:NSWindow!;var status:NSStatusItem?; var screenshot:String?; var menuObservers = Set<AnyCancellable>()
-    func applicationDidFinishLaunching(_ notification:Notification) {
-        let args=CommandLine.arguments
-        if let i=args.firstIndex(of:"--screenshot"),args.count>i+1{screenshot=args[i+1]}
+    let store: Store
+    private var settingsWindow: SettingsWindowController?
+    var window: NSWindow! { settingsWindow?.window }
+    private var status: NSStatusItem?
+    private var screenshot: String?
+    private var menuObservers = Set<AnyCancellable>()
+
+    init(store: Store = Store()) {
+        self.store = store
+        super.init()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let args = CommandLine.arguments
+        if let index = args.firstIndex(of: "--screenshot"), args.count > index + 1 {
+            screenshot = args[index + 1]
+        }
         NSApp.setActivationPolicy(.regular)
         NSApp.applicationIconImage = AppArtwork.icon
-        window=NSWindow(contentRect:NSRect(x:0,y:0,width:1000,height:740),styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
+        settingsWindow = SettingsWindowController(store: store, updater: updaterController.updater, restoreFrame: screenshot == nil)
         window.delegate = self
-        window.title="quick";window.titleVisibility = .hidden;window.titlebarAppearsTransparent=true;window.isReleasedWhenClosed=false
-        window.titlebarSeparatorStyle = .none
-        window.isOpaque=false;window.backgroundColor = .clear
-        let settingsView = NSHostingView(rootView:ContentView(store:store,updater:updaterController.updater))
-        settingsView.wantsLayer = true
-        settingsView.layer?.cornerRadius = 26
-        settingsView.layer?.cornerCurve = .continuous
-        settingsView.layer?.masksToBounds = true
-        window.contentView=settingsView;window.center()
-        if screenshot == nil {window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true);store.installMonitor()} else {window.orderFront(nil)}
+        if screenshot == nil {
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            store.installMonitor()
+        } else {
+            window.orderFront(nil)
+        }
         status=NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         status?.button?.image = AppArtwork.statusIcon
         status?.button?.toolTip = "quick"
@@ -75,6 +85,39 @@ class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         appMenu.addItem(withTitle:store.text("退出quick"),action:#selector(quit),keyEquivalent:"q").target = self
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)
+        let editItem = NSMenuItem()
+        let editMenu = NSMenu(title: store.text("编辑"))
+        editMenu.addItem(withTitle: store.text("撤销"), action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(withTitle: store.text("重做"), action: Selector(("redo:")), keyEquivalent: "Z")
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: store.text("剪切"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: store.text("拷贝"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: store.text("粘贴"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: store.text("全选"), action: #selector(NSResponder.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: store.text("搜索 App"), action: #selector(find), keyEquivalent: "f").target = self
+        editItem.submenu = editMenu
+        mainMenu.addItem(editItem)
+
+        let viewItem = NSMenuItem()
+        let viewMenu = NSMenu(title: store.text("显示"))
+        let sidebar = viewMenu.addItem(withTitle: store.text("显示或隐藏侧边栏"),
+                                       action: #selector(NSSplitViewController.toggleSidebar(_:)), keyEquivalent: "s")
+        sidebar.keyEquivalentModifierMask = [.control, .command]
+        let fullScreen = viewMenu.addItem(withTitle: store.text("进入或退出全屏"),
+                                          action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        fullScreen.keyEquivalentModifierMask = [.control, .command]
+        viewItem.submenu = viewMenu
+        mainMenu.addItem(viewItem)
+
+        let windowItem = NSMenuItem()
+        let windowMenu = NSMenu(title: store.text("窗口"))
+        windowMenu.addItem(withTitle: store.text("关闭窗口"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: store.text("最小化"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: store.text("缩放"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        windowItem.submenu = windowMenu
+        mainMenu.addItem(windowItem)
+        NSApp.windowsMenu = windowMenu
         NSApp.mainMenu = mainMenu
         let menu = NSMenu()
         menu.addItem(withTitle:store.text("打开设置…"),action:#selector(openSettings),keyEquivalent:",").target = self
@@ -90,6 +133,10 @@ class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.setActivationPolicy(.accessory)
     }
     @objc func openSettings(){store.resetInteraction();NSApp.setActivationPolicy(.regular);window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)}
+    @objc func find() {
+        if window?.isKeyWindow != true { openSettings() }
+        settingsWindow?.find(nil)
+    }
     @objc func toggle(){store.enabled.toggle()}
     @objc func quit(){store.removeMonitor();NSApp.terminate(nil)}
     func applicationWillTerminate(_ notification:Notification){store.removeMonitor();store.persist()}

@@ -4,7 +4,7 @@
 
 quick is a native macOS app switcher built with Swift, SwiftUI, and AppKit, featuring the system's Liquid Glass material. Hold the activation key, then press the character assigned to an app to launch or switch to it—spend less time looking through windows and the Dock.
 
-![quick configuration: Switcher mode and shortcut settings (Chinese interface)](shots/configuration.png)
+![Apps and shortcuts in the quick configuration window](shots/configuration.png)
 
 ## Features
 
@@ -22,7 +22,7 @@ quick is a native macOS app switcher built with Swift, SwiftUI, and AppKit, feat
 ## Requirements and installation
 
 - Apple Silicon Mac (arm64).
-- macOS 27 or later. The current release package requires macOS 27.0 or later.
+- quick 0.1.0 and later require macOS 15 or later. macOS 26 and later use native Liquid Glass. macOS 15 uses native translucency. v0.0.x builds require macOS 27.
 
 Download `quick-X.Y.Z-macos-arm64.dmg` from this repository's **Releases** page. Open it, drag `quick.app` into `Applications`, and launch it from there.
 
@@ -46,6 +46,8 @@ The overlay displays apps and shortcuts. Escape dismisses it. Arrow keys, Tab an
 Profile imports are limited to 1 MiB and 512 installed apps with unique paths and nonempty shortcut assignments that do not overlap. Empty shortcuts are allowed. Import asks for confirmation and backs up unsaved lists. Usage counts successful activations and hides.
 
 Without Accessibility permission, you can still hold the activation key to show the overlay and then use registered system hotkeys to select an app. A display delay of `2.5` disables automatic overlay display; an auto-hide timeout of `0` disables automatic hiding.
+
+Use `⌘F` to find apps in Configuration, Silent Mode, or Usage. Press `⌘,` to open Settings.
 
 ## Building locally
 

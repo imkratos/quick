@@ -68,6 +68,7 @@ let delegate = Delegate()
 delegate.store.saved.language = .english
 delegate.updateMenus()
 precondition(app.mainMenu?.items.first?.submenu?.items.first?.title == "Open Settings…")
+precondition(app.mainMenu?.items[1].submenu?.item(withTitle:"Search Apps")?.keyEquivalent == "f")
 let updateItem = app.mainMenu!.items.first!.submenu!.items[1]
 precondition(updateItem.title == "Check for Updates…")
 precondition(updateItem.target === delegate.updaterController)
@@ -81,11 +82,10 @@ print("语言检查通过：旧配置兼容、双向切换、持久化、快捷�
 if CommandLine.arguments.count > 1 {
     let directory = URL(fileURLWithPath:CommandLine.arguments[1])
     try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
-    let window = NSWindow(contentRect:NSRect(x:0,y:0,width:1000,height:740),styleMask:[.titled],backing:.buffered,defer:false)
-    window.isReleasedWhenClosed = false
     store.saved.language = .english
-    let view = NSHostingView(rootView:ContentView(store:store,updater:delegate.updaterController.updater))
-    window.contentView = view
+    let controller = SettingsWindowController(store: store, updater: delegate.updaterController.updater, restoreFrame: false)
+    let window = controller.window!
+    let view = window.contentView!
     window.orderFront(nil)
     for (index,page) in ["通用","配置","外观","高级","静默模式","用量","关于"].enumerated() {
         store.page = page
