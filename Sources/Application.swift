@@ -48,13 +48,19 @@ class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let index = args.firstIndex(of: "--screenshot"), args.count > index + 1 {
             screenshot = args[index + 1]
         }
-        NSApp.setActivationPolicy(.regular)
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let launchedAtLogin = event?.eventID == kAEOpenApplication &&
+            (event?.paramDescriptor(forKeyword: keyAELaunchedAsLogInItem) != nil ||
+             event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem)
+        NSApp.setActivationPolicy(launchedAtLogin && screenshot == nil ? .accessory : .regular)
         NSApp.applicationIconImage = AppArtwork.icon
         settingsWindow = SettingsWindowController(store: store, updater: updaterController.updater, restoreFrame: screenshot == nil)
         window.delegate = self
         if screenshot == nil {
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            if !launchedAtLogin {
+                window.makeKeyAndOrderFront(nil)
+                NSApp.activate(ignoringOtherApps: true)
+            }
             store.installMonitor()
         } else {
             window.orderFront(nil)
