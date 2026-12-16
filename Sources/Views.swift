@@ -177,7 +177,7 @@ struct ContentView: View {
                 .accessibilityHidden(true)
             VStack(spacing: 5) {
                 Text("quick").font(.title2.weight(.semibold))
-                Text(store.text("版本 %@", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.2"))
+                Text(store.text("版本 %@", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.3"))
                     .font(.callout).foregroundStyle(.secondary)
             }
             Text(store.text("按住激活键，再按对应字符，即可切换 App。"))
