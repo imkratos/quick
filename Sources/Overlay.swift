@@ -2,35 +2,39 @@ import AppKit
 import SwiftUI
 
 private struct SwitcherStrip: View {
+    @Environment(\.colorScheme) private var colorScheme
     let apps: [Entry]
     let language: AppLanguage
     let scale: Double
 
-    var tileWidth: CGFloat { 74 + scale * 32 }
-    var height: CGFloat { 113 + scale * 32 }
-    var width: CGFloat { apps.isEmpty ? 280 : 20 + CGFloat(apps.count) * (tileWidth + 4) - 4 }
+    var iconSize: CGFloat { 62 + scale * 32 }
+    var tileWidth: CGFloat { iconSize + 12 }
+    var height: CGFloat { iconSize + 70 }
+    var width: CGFloat { apps.isEmpty ? 280 : 32 + CGFloat(apps.count) * (tileWidth + 4) - 4 }
+    private var backdrop: Color { colorScheme == .dark ? .black : .white }
+    private var outline: RoundedRectangle { RoundedRectangle(cornerRadius: QuickLayout.switcherCorner) }
 
     var body: some View {
         if apps.isEmpty {
             EmptyList(title: language.text("暂无 App，请在设置中添加"), symbol: "square.grid.2x2")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(backdrop.opacity(0.45), in: outline)
         } else {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 4) {
                     ForEach(apps) { entry in
-                        VStack(spacing: 6) {
+                        VStack(spacing: 5) {
                             Image(nsImage: entry.icon)
                                 .resizable().interpolation(.high)
-                                .frame(width: 52 + scale * 32, height: 52 + scale * 32)
+                                .frame(width: iconSize, height: iconSize)
                             Text(entry.name)
-                                .font(.callout.weight(.medium))
+                                .font(.callout)
                                 .lineLimit(1).truncationMode(.middle)
                             Text(entry.key.isEmpty ? "—" : entry.key)
-                                .font(.caption.monospaced().weight(.medium))
-                                .foregroundStyle(Color(nsColor: .labelColor))
-                                .frame(minWidth: 20, minHeight: 17)
-                                .padding(.horizontal, 3)
-                                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 5))
+                                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                                .frame(minWidth: 25, minHeight: 18)
+                                .background(backdrop.opacity(0.32), in: RoundedRectangle(cornerRadius: 6))
+                                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.15), lineWidth: 0.5))
                         }
                         .frame(width: tileWidth)
                         .help(entry.name)
@@ -39,17 +43,26 @@ private struct SwitcherStrip: View {
                         .accessibilityValue(entry.key.isEmpty ? "" : language.text("快捷键 %@", entry.key))
                     }
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 16)
                 .frame(height: height)
             }
             .scrollIndicators(.never)
+            .background {
+                outline.fill(LinearGradient(colors: [.clear, backdrop.opacity(colorScheme == .dark ? 0.48 : 0.28)],
+                                            startPoint: UnitPoint(x: 0.5, y: 0.2), endPoint: UnitPoint(x: 0.5, y: 0.67)))
+            }
+            .overlay {
+                outline.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.06), .white.opacity(0.25)],
+                                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
+                    .allowsHitTesting(false)
+            }
         }
     }
 }
 
 private func applyTransparency(_ transparency: GlassTransparency, to view: NSView) {
     if #available(macOS 26.0, *), let glass = view as? NSGlassEffectView {
-        glass.style = .regular
+        glass.style = transparency == .high ? .clear : .regular
         switch transparency {
         case .high: glass.tintColor = nil
         case .medium: glass.tintColor = NSColor.windowBackgroundColor.withAlphaComponent(0.20)

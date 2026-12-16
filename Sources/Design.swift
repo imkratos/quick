@@ -5,7 +5,7 @@ enum QuickLayout {
     static let pageInset: CGFloat = 24
     static let spacing: CGFloat = 12
     static let iconSize: CGFloat = 22
-    static let switcherCorner: CGFloat = 24
+    static let switcherCorner: CGFloat = 32
 }
 
 extension Entry {
